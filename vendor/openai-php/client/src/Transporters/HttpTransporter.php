@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace OpenAI\Transporters;
 
 use Closure;
-use GuzzleHttp\Exception\ClientException;
+use GuzzleHttp\Exception\BadResponseException;
 use JsonException;
 use OpenAI\Contracts\TransporterContract;
 use OpenAI\Enums\Transporter\ContentType;
 use OpenAI\Exceptions\ErrorException;
 use OpenAI\Exceptions\RateLimitException;
+use OpenAI\Exceptions\ServerException;
 use OpenAI\Exceptions\TransporterException;
 use OpenAI\Exceptions\UnserializableResponse;
 use OpenAI\ValueObjects\Transporter\AdaptableResponse;
@@ -63,6 +64,7 @@ final class HttpTransporter implements TransporterContract
         $contents = (string) $response->getBody();
 
         $this->throwIfRateLimit($response);
+        $this->throwIfServerError($response);
         $this->throwIfJsonError($response, $contents);
 
         try {
@@ -87,6 +89,7 @@ final class HttpTransporter implements TransporterContract
         $contents = (string) $response->getBody();
 
         $this->throwIfRateLimit($response);
+        $this->throwIfServerError($response);
         $this->throwIfJsonError($response, $contents);
 
         if (str_contains($response->getHeaderLine('Content-Type'), ContentType::TEXT_PLAIN->value)) {
@@ -115,6 +118,7 @@ final class HttpTransporter implements TransporterContract
         $contents = (string) $response->getBody();
 
         $this->throwIfRateLimit($response);
+        $this->throwIfServerError($response);
         $this->throwIfJsonError($response, $contents);
 
         return $contents;
@@ -130,6 +134,7 @@ final class HttpTransporter implements TransporterContract
         $response = $this->sendRequest(fn () => ($this->streamHandler)($request));
 
         $this->throwIfRateLimit($response);
+        $this->throwIfServerError($response);
         $this->throwIfJsonError($response, $response);
 
         return $response;
@@ -140,7 +145,9 @@ final class HttpTransporter implements TransporterContract
         try {
             return $callable();
         } catch (ClientExceptionInterface $clientException) {
-            if ($clientException instanceof ClientException) {
+            if ($clientException instanceof BadResponseException) {
+                $this->throwIfRateLimit($clientException->getResponse());
+                $this->throwIfServerError($clientException->getResponse());
                 $this->throwIfJsonError($clientException->getResponse(), (string) $clientException->getResponse()->getBody());
             }
 
@@ -157,6 +164,15 @@ final class HttpTransporter implements TransporterContract
         throw new RateLimitException($response);
     }
 
+    private function throwIfServerError(ResponseInterface $response): void
+    {
+        if ($response->getStatusCode() < 500) {
+            return;
+        }
+
+        throw new ServerException($response);
+    }
+
     private function throwIfJsonError(ResponseInterface $response, string|ResponseInterface $contents): void
     {
         if ($response->getStatusCode() < 400) {
@@ -168,11 +184,15 @@ final class HttpTransporter implements TransporterContract
         }
 
         try {
-            /** @var array{error?: string|array{message: string|array<int, string>, type: string, code: string}} $data */
+            /** @var array{error?: string|array{message: string|array<int, string>, type: string, code: string}}|array<int, array{error?: string|array{message: string|array<int, string>, type: string, code: string}}> $data */
             $data = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
 
             if (isset($data['error'])) {
                 throw new ErrorException($data['error'], $response);
+            }
+
+            if (isset($data[0]['error'])) {
+                throw new ErrorException($data[0]['error'], $response);
             }
         } catch (JsonException $jsonException) {
             // Due to some JSON coming back from OpenAI as text/plain, we need to avoid an early return from purely content-type checks.
