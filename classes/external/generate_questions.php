@@ -79,34 +79,23 @@ class generate_questions extends external_api {
         self::validate_context($context);
         require_all_capabilities(qbank_genai_required_capabilities(), $context);
 
-        // Get OpenAI API key from plugin settings.
-        $openaiapikey = qbank_genai_get_openai_apikey($courseid);
-        if (empty($openaiapikey)) {
-            throw new \Exception(get_string('noopenaiapikey', 'qbank_genai'));
-        }
+        // Check for correct LLM API settings.
+        qbank_genai_require_valid_settings();
 
-        // Initialize OpenAI client.
-        $client = \OpenAI::factory()
-            ->withApiKey($openaiapikey)
-            ->withHttpClient(new \GuzzleHttp\Client(['timeout' => 600]))
-            ->make();
+        // Get API configuration.
+        $apiconfig = qbank_genai_get_api_configuration();
+        $client = $apiconfig->client;
+        $model = $apiconfig->model;
 
         // Get file.
         $fileinfo = qbank_genai_get_fileinfo_for_resource($fileid);
 
-        // Upload files: Copy necessary as Moodle renames files upon upload and OpenAI requires
-        // a file extension (and symbolic link would still take original name).
-        $tempfolder = make_temp_directory('qbank_genai');
-        $copypath = $tempfolder . "/" . basename($fileinfo->path) . "." . $fileinfo->extension;
-        $fileinfo->file->copy_content_to($copypath);
-
-        $response = $client->files()->upload([
-            'purpose' => 'user_data',
-            'file' => fopen($copypath, 'r'),
-        ]);
-        $uploadedfileid = $response->id;
-
-        unlink($copypath);
+        // Get file content.
+        $file = $fileinfo->path;
+        $fp = fopen($file, "rb");
+        $binary = fread($fp, filesize($file));
+        $b64 = base64_encode($binary);
+        $mimetype = mime_content_type($file);
 
         $systemprompt = "You are a quiz generator. You will be provided a file about which you should create ";
         $systemprompt .= "an indicated number of multiple choice questions (MCQ) respectively essay questions, ";
@@ -122,7 +111,7 @@ class generate_questions extends external_api {
 
         // Call OpenAI to generate questions.
         $response = $client->responses()->create([
-            'model' => 'gpt-6-astra',
+            'model' => $model,
             'input' => [
                 [
                     'role' => 'system',
@@ -133,7 +122,8 @@ class generate_questions extends external_api {
                     'content' => [
                         [
                             'type' => 'input_file',
-                            'file_id' => $uploadedfileid,
+                            'filename' => $fileinfo->name,
+                            'file_data' => 'data:' . $mimetype . ';base64,' . $b64,
                         ],
                         [
                             'type' => 'input_text',
@@ -142,6 +132,7 @@ class generate_questions extends external_api {
                     ],
                 ],
             ],
+            'store' => false,
             'text' => [
                 "format" => [
                     'type' => 'json_schema',
@@ -205,8 +196,6 @@ class generate_questions extends external_api {
                 ],
             ],
         ]);
-
-        $client->files()->delete($uploadedfileid);
 
         $questiondata = [];
 

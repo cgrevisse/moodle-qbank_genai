@@ -93,5 +93,17 @@ function xmldb_qbank_genai_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026030801, 'qbank', 'genai');
     }
 
+    if ($oldversion < 2026120801) {
+        $table = new xmldb_table('qbank_genai_openai_settings');
+
+        // Conditionally launch drop table for qbank_genai_openai_settings.
+        if ($dbman->table_exists($table)) {
+            $dbman->drop_table($table);
+        }
+
+        // Genai savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120801, 'qbank', 'genai');
+    }
+
     return true;
 }

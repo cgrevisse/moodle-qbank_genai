@@ -25,33 +25,39 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['api'] = 'API';
+$string['apikey'] = 'API key';
+$string['apikey_help'] = 'Create a key at <a href="https://platform.openai.com/api-keys" target="_blank">https://platform.openai.com/api-keys</a> or on the Amazon Bedrock console.';
 $string['autotag'] = 'AutoTag';
 $string['autotagintro'] = 'The following questions will be auto-tagged:';
 $string['autotagparsingerror'] = 'Error while parsing the generated tags.';
 $string['autotagsuccess'] = '{$a} questions have been tagged successfully.';
 
-$string['noopenaiapikey'] = 'You need to set an OpenAI API key.';
+$string['bedrock'] = 'Amazon Bedrock Mantle';
+
+$string['model'] = 'Model';
+$string['model_help'] = 'The Large Language Model (LLM) to be used.';
+
+$string['noapikey'] = 'You need to set an API key.';
+$string['nomodel'] = 'You need to set a model.';
 $string['noquestionselected'] = 'No question selected.';
 $string['noquestionsgenerated'] = 'Issue during question generation. No questions were generated.';
+$string['noregion'] = 'When using Amazon Bedrock Mantle, you need to set a region.';
 $string['noresources'] = 'There are no resources in your course.';
 $string['numberessays'] = 'Number of essay questions';
 $string['numbermcqs'] = 'Number of multiple choice questions';
 
-$string['openaiapikey'] = 'OpenAI API key';
-$string['openaiapikey:course'] = 'OpenAI API key';
-$string['openaiapikey:course_help'] = 'The key to be used in this course only. If no key is set, then the key in the plugin\'s global settings page will be used. Create a key at <a href="https://platform.openai.com/api-keys" target="_blank">https://platform.openai.com/api-keys</a>.';
-$string['openaiapikey_help'] = 'This is the fallback key and will be used if no key has been set in a course.<br/>Create a key at <a href="https://platform.openai.com/api-keys" target="_blank">https://platform.openai.com/api-keys</a>.';
-$string['openaiapisettings'] = 'OpenAI API Settings';
+$string['openai'] = 'OpenAI';
 
 $string['pluginname'] = 'Generative AI Question Bank';
 
-$string['privacy:metadata:qbank_genai_openai_settings'] = 'The user\'s ID';
-$string['privacy:metadata:qbank_genai_openai_settings:userid'] = 'Table that stores data related to the OpenAI API';
+$string['privacy:metadata'] = 'The Generative AI Question Bank plugin does not store any personal data.';
 
 $string['questiongenerationparsingerror'] = 'Error while parsing the generated questions.';
 $string['questiongenerationsuccess'] = '{$a->number} questions have been generated successfully. You can find them in the question bank under the category "{$a->category}".';
 
+$string['region'] = 'Region';
+$string['region_help'] = 'Only necessary if the model is called through Amazon Bedrock Mantle. The region determines which models are available.';
 $string['return'] = 'Return to question bank';
 
-$string['settings'] = 'Generative AI Question Bank Settings';
 $string['title'] = 'Generate questions';

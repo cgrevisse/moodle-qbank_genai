@@ -56,11 +56,8 @@ echo $renderer->render($qbankaction);
 
 echo $OUTPUT->heading(get_string('title', 'qbank_genai'));
 
-// Check for OpenAI API key.
-$openaiapikey = qbank_genai_get_openai_apikey($course->id);
-if (empty($openaiapikey)) {
-    echo html_writer::tag('div', get_string('noopenaiapikey', 'qbank_genai'), ['class' => 'alert alert-warning']);
-}
+// Check for correct LLM API settings.
+qbank_genai_require_valid_settings();
 
 // Get course resources.
 $resources = qbank_genai_get_course_resources($course);

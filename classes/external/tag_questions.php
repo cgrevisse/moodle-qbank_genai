@@ -64,15 +64,13 @@ class tag_questions extends external_api {
 
         $numbersuccessfullytagged = 0;
 
-        // Get OpenAI API key from plugin settings.
-        $openaiapikey = get_config('qbank_genai', 'openaiapikey');
+        // Check for correct LLM API settings.
+        qbank_genai_require_valid_settings();
 
-        if (empty($openaiapikey)) {
-            throw new \Exception(get_string('noopenaiapikey', 'qbank_genai'));
-        }
-
-        // Initialize OpenAI client.
-        $client = \OpenAI::client($openaiapikey);
+        // Get API configuration.
+        $apiconfig = qbank_genai_get_api_configuration();
+        $client = $apiconfig->client;
+        $model = $apiconfig->model;
 
         foreach ($questionlist as $qid) {
             $question = \question_bank::load_question($qid);
@@ -96,7 +94,7 @@ class tag_questions extends external_api {
 
             // Call OpenAI to get tags.
             $response = $client->responses()->create([
-                'model' => 'gpt-6-astra',
+                'model' => $model,
                 'input' => [
                     [
                         'role' => 'system',

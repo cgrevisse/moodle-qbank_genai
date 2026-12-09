@@ -56,12 +56,6 @@ function qbank_genai_extend_navigation_course(navigation_node $navigation, stdCl
         new moodle_url('/question/bank/genai/index.php', ['courseid' => $course->id]),
         navigation_node::COURSE_INDEX_PAGE,
     );
-
-    $navigation->add(
-        get_string('settings', 'qbank_genai'),
-        new moodle_url('/question/bank/genai/genai_settings.php', ['courseid' => $course->id]),
-        navigation_node::COURSE_INDEX_PAGE,
-    );
 }
 
 /**
@@ -103,28 +97,71 @@ function qbank_genai_get_fileinfo_for_resource(int $resourceid) {
     }
 }
 
+
+define('QBANK_GENAI_API_OPENAI', 1);
+define('QBANK_GENAI_API_BEDROCK', 2);
+
 /**
- * Retrieves the OpenAI API key, if any. It first checks the course-specific settings, then the site-wide settings.
+ * Returns array of APIs
  *
- * @param int $courseid ID of the course.
- * @return string|null The API key or null.
+ * @return array
  */
-function qbank_genai_get_openai_apikey(int $courseid) {
-    global $DB, $USER;
+function qbank_genai_get_apis() {
+    return [
+        QBANK_GENAI_API_OPENAI => get_string('openai', 'qbank_genai'),
+        QBANK_GENAI_API_BEDROCK => get_string('bedrock', 'qbank_genai'),
+    ];
+}
 
-    $coursesettings = $DB->get_record('qbank_genai_openai_settings', ["courseid" => $courseid, "userid" => $USER->id]);
+/**
+ * Checks the API configuration based on the site-wide settings, or throws an exception if it is invalid or missing.
+ *
+ * @throws \Exception If the configuration is invalid or missing
+ */
+function qbank_genai_require_valid_settings() {
+    $api = get_config('qbank_genai', 'api');
+    $apikey = get_config('qbank_genai', 'apikey');
+    $model = get_config('qbank_genai', 'model');
+    $region = get_config('qbank_genai', 'region');
 
-    if ($coursesettings && !empty($coursesettings->openaiapikey)) {
-        return $coursesettings->openaiapikey;
+    if (empty($apikey)) {
+        throw new \Exception(get_string('noapikey', 'qbank_genai'));
     }
 
-    $openaiapikey = get_config('qbank_genai', 'openaiapikey');
-
-    if (!empty($openaiapikey)) {
-        return $openaiapikey;
+    if (empty($model)) {
+        throw new \Exception(get_string('nomodel', 'qbank_genai'));
     }
 
-    return null;
+    if ($api == QBANK_GENAI_API_BEDROCK && empty($region)) {
+        throw new \Exception(get_string('noregion', 'qbank_genai'));
+    }
+}
+
+/**
+ * Initializes the OpenAI client according to the site-wide settings and returns both the client and the model.
+ *
+ * @return stdClass The initialized client and the model
+ */
+function qbank_genai_get_api_configuration() {
+    $api = get_config('qbank_genai', 'api');
+    $apikey = get_config('qbank_genai', 'apikey');
+    $model = get_config('qbank_genai', 'model');
+    $region = get_config('qbank_genai', 'region');
+
+    // Initialize OpenAI client.
+    $clientfactory = \OpenAI::factory()->withApiKey($apikey);
+
+    if ($api == QBANK_GENAI_API_BEDROCK) {
+        $uri = "https://bedrock-mantle." . $region . ".api.aws/openai/v1";
+        $clientfactory = $clientfactory->withBaseUri($uri);
+    }
+
+    $client = $clientfactory->withHttpClient(new \GuzzleHttp\Client(['timeout' => 600]))->make();
+
+    return (object) [
+        "client" => $client,
+        "model" => $model,
+    ];
 }
 
 /**

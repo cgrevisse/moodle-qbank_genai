@@ -70,12 +70,8 @@ foreach ($questionlist as $questionid) {
     question_require_capability_on($questionid, 'tag');
 }
 
-// Check for OpenAI API key.
-$openaiapikey = qbank_genai_get_openai_apikey($courseid);
-
-if (empty($openaiapikey)) {
-    throw new moodle_exception('noopenaiapikey', 'qbank_genai');
-}
+// Check for correct LLM API settings.
+qbank_genai_require_valid_settings();
 
 $PAGE->set_pagelayout('standard');
 $PAGE->set_title(get_string('autotag', 'qbank_genai'));

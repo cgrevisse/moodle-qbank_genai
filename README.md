@@ -4,7 +4,7 @@ This Moodle plugin allows to generate quiz questions based on the content of a c
 
 Existing questions can also be auto-tagged, again through LLM support.
 
-An [OpenAI API key](https://platform.openai.com) is currently required to be able to use this plugin. The key can be set in the settings page of the plugin.
+An API key is required to be able to use this plugin, either from [OpenAI](https://platform.openai.com) or Amazon Bedrock Mantle. The key can be set in the settings page of the plugin.
 
 ## Installing via uploaded ZIP file ##
 
